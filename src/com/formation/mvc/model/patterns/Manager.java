@@ -1,70 +1,54 @@
 package com.formation.mvc.model.patterns;
 
-import com.formation.mvc.model.metier.Formation;
-import com.formation.mvc.model.metier.Session;
 import com.formation.mvc.model.metier.Apprenant;
 import com.formation.mvc.model.metier.Formateur;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Pattern Singleton : les personnes, partagées par toute l'application. */
 public class Manager {
     private static Manager instance;
-    private List<Formation> formations;
-    private List<Session> sessions;
-    private List<Apprenant> apprenants;
-    private List<Formateur> formateurs;
-    
+
+    private final List<Apprenant> apprenants = new ArrayList<>();
+    private final List<Formateur> formateurs = new ArrayList<>();
+
     private Manager() {
-        formations = new ArrayList<>();
-        sessions = new ArrayList<>();
-        apprenants = new ArrayList<>();
-        formateurs = new ArrayList<>();
     }
-    
+
     public static Manager getInstance() {
         if (instance == null) {
             instance = new Manager();
         }
         return instance;
     }
-    
-    // Gestion des formations
-    public void ajouterFormation(Formation formation) {
-        formations.add(formation);
-        System.out.println("✅ Formation ajoutée: " + formation.getTitre());
+
+    /** Renvoie faux si la personne existe déjà. */
+    public boolean ajouterApprenant(Apprenant apprenant) {
+        return !apprenants.contains(apprenant) && apprenants.add(apprenant);
     }
-    
-    public List<Formation> getFormations() {
-        return new ArrayList<>(formations);
+
+    public boolean retirerApprenant(Apprenant apprenant) {
+        return apprenants.remove(apprenant);
     }
-    
-    // Gestion des sessions
-    public void ajouterSession(Session session) {
-        sessions.add(session);
-        System.out.println("✅ Session ajoutée: " + session.getCodeSession());
-    }
-    
-    public List<Session> getSessions() {
-        return new ArrayList<>(sessions);
-    }
-    
-    // Gestion des apprenants
-    public void ajouterApprenant(Apprenant apprenant) {
-        apprenants.add(apprenant);
-        System.out.println("✅ Apprenant ajouté: " + apprenant.getNom());
-    }
-    
+
     public List<Apprenant> getApprenants() {
         return new ArrayList<>(apprenants);
     }
-    
-    // Gestion des formateurs
-    public void ajouterFormateur(Formateur formateur) {
-        formateurs.add(formateur);
-        System.out.println("✅ Formateur ajouté: " + formateur.getNom());
+
+    public boolean ajouterFormateur(Formateur formateur) {
+        return !formateurs.contains(formateur) && formateurs.add(formateur);
     }
-    
+
+    public boolean retirerFormateur(Formateur formateur) {
+        return formateurs.remove(formateur);
+    }
+
     public List<Formateur> getFormateurs() {
         return new ArrayList<>(formateurs);
+    }
+
+    public void vider() {
+        apprenants.clear();
+        formateurs.clear();
     }
 }

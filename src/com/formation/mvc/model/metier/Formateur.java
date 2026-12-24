@@ -1,6 +1,7 @@
 package com.formation.mvc.model.metier;
 
 import java.io.Serializable;
+import java.util.Objects;
 
 public class Formateur implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -22,5 +23,15 @@ public class Formateur implements Serializable {
     @Override
     public String toString() {
         return String.format("%s - %s (%d années)", nom, specialite, anneeExperience);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        return obj instanceof Formateur && Objects.equals(nom, ((Formateur) obj).nom);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(nom);
     }
 }

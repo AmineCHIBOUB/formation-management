@@ -1,139 +1,85 @@
 package com.formation.mvc.model.service;
 
-import com.formation.mvc.model.metier.*;
-import com.formation.mvc.model.repository.*;
-import com.formation.mvc.model.patterns.Manager;
-import java.util.*;
+import com.formation.mvc.model.metier.Etat;
+import com.formation.mvc.model.metier.Formation;
+import com.formation.mvc.model.metier.Session;
+import com.formation.mvc.model.repository.SessionRepository;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
+/** Indicateurs du tableau de bord. Les sessions annulées ne comptent jamais. */
 public class StatistiquesService {
-    private FormationRepository formationRepo;
-    private SessionRepository sessionRepo;
-    private Manager manager;
-    
-    public StatistiquesService() {
-        this.formationRepo = FormationRepository.getInstance();
-        this.sessionRepo = SessionRepository.getInstance();
-        this.manager = Manager.getInstance();
+    /** Une session à surveiller, et pourquoi. */
+    public static class Alerte {
+        public final Session session;
+        public final String raison;
+
+        Alerte(Session session, String raison) {
+            this.session = session;
+            this.raison = raison;
+        }
     }
-    
-    // STATISTIQUES GLOBALES
-    public Map<String, Object> getStatistiquesGlobales() {
-        Map<String, Object> stats = new HashMap<>();
-        
-        stats.put("total_formations", formationRepo.compter());
-        stats.put("total_sessions", sessionRepo.compter());
-        stats.put("total_apprenants", manager.getApprenants().size());
-        stats.put("total_formateurs", manager.getFormateurs().size());
-        
-        // Sessions par état
-        stats.put("sessions_ouvertes", sessionRepo.trouverSessionsOuvertes().size());
-        stats.put("sessions_pleines", sessionRepo.trouverSessionsPleine().size());
-        stats.put("sessions_en_cours", 
-            sessionRepo.filtrerParEtat(com.formation.mvc.model.metier.Etat.EN_COURS).size());
-        stats.put("sessions_terminees", 
-            sessionRepo.filtrerParEtat(com.formation.mvc.model.metier.Etat.TERMINEE).size());
-        
-        // Taux de remplissage
-        stats.put("taux_remplissage_moyen", sessionRepo.tauxRemplissageMoyen());
-        
-        return stats;
+
+    private final SessionRepository sessionRepo = SessionRepository.getInstance();
+
+    /** Sessions ni terminées ni annulées. */
+    public List<Session> actives() {
+        return sessionRepo.trouverToutes().stream().filter(s -> s.getEtat() != Etat.TERMINEE && s.getEtat() != Etat.ANNULEE).collect(Collectors.toList());
     }
-    
-    // STATISTIQUES PAR FORMATION
-    public List<Map<String, Object>> getStatistiquesParFormation() {
-        return formationRepo.trouverToutes().stream()
-            .map(formation -> {
-                Map<String, Object> statsFormation = new HashMap<>();
-                List<Session> sessionsFormation = sessionRepo.trouverParFormation(formation);
-                
-                statsFormation.put("formation", formation);
-                statsFormation.put("nombre_sessions", sessionsFormation.size());
-                statsFormation.put("total_inscrits", 
-                    sessionsFormation.stream().mapToInt(s -> s.getInscrits().size()).sum());
-                statsFormation.put("taux_remplissage_moyen",
-                    sessionsFormation.stream()
-                        .mapToDouble(Session::getTauxRemplissage)
-                        .average()
-                        .orElse(0.0));
-                statsFormation.put("sessions_ouvertes",
-                    sessionsFormation.stream()
-                        .filter(s -> s.getEtat() == Etat.OUVERTE)
-                        .count());
-                
-                return statsFormation;
-            })
-            .collect(Collectors.toList());
+
+    public int inscrits() {
+        return actives().stream().mapToInt(s -> s.getInscrits().size()).sum();
     }
-    
-    // TOP FORMATIONS
-    public List<Map<String, Object>> getTopFormations() {
-        return formationRepo.trouverToutes().stream()
-            .map(formation -> {
-                Map<String, Object> stats = new HashMap<>();
-                List<Session> sessions = sessionRepo.trouverParFormation(formation);
-                int totalInscrits = sessions.stream().mapToInt(s -> s.getInscrits().size()).sum();
-                
-                stats.put("formation", formation);
-                stats.put("total_inscrits", totalInscrits);
-                stats.put("nombre_sessions", sessions.size());
-                stats.put("popularite", totalInscrits);
-                
-                return stats;
-            })
-            .sorted((s1, s2) -> Integer.compare(
-                (Integer) s2.get("popularite"), 
-                (Integer) s1.get("popularite")))
-            .limit(5)
-            .collect(Collectors.toList());
+
+    public int enAttente() {
+        return actives().stream().mapToInt(s -> s.getListeAttente().size()).sum();
     }
-    
-    // STATISTIQUES TEMPORELLES
-    public Map<String, Object> getStatistiquesTemporelles() {
-        Map<String, Object> stats = new HashMap<>();
-        
-        // Répartition par entreprise
-        Map<String, Long> repartitionEntreprise = manager.getApprenants().stream()
-            .collect(Collectors.groupingBy(Apprenant::getEntreprise, Collectors.counting()));
-        stats.put("repartition_entreprise", repartitionEntreprise);
-        
-        // Répartition par type de formation (simulé)
-        Map<String, Long> repartitionType = formationRepo.trouverToutes().stream()
-            .collect(Collectors.groupingBy(
-                f -> f.getTitre().contains("JAVA") ? "JAVA" : 
-                      f.getTitre().contains("WEB") ? "WEB" : 
-                      f.getTitre().contains("DATA") ? "DATA" : "AUTRE",
-                Collectors.counting()
-            ));
-        stats.put("repartition_type", repartitionType);
-        
-        return stats;
+
+    /** Places prises sur l'ensemble des places, et non moyenne des taux : une petite session ne pèse pas autant qu'une grande. */
+    public double tauxRemplissage() {
+        int places = actives().stream().mapToInt(Session::getPlacesMax).sum();
+        return places == 0 ? 0 : 100.0 * inscrits() / places;
     }
-    
-    // RAPPORT DÉTAILLÉ
-    public String genererRapportDetaille() {
-        StringBuilder rapport = new StringBuilder();
-        rapport.append("RAPPORT DÉTAILLÉ DU SYSTÈME DE FORMATION\n");
-        rapport.append("========================================\n\n");
-        
-        // Statistiques globales
-        Map<String, Object> globales = getStatistiquesGlobales();
-        rapport.append("STATISTIQUES GLOBALES:\n");
-        rapport.append(String.format("- Formations: %d\n", globales.get("total_formations")));
-        rapport.append(String.format("- Sessions: %d\n", globales.get("total_sessions")));
-        rapport.append(String.format("- Apprenants: %d\n", globales.get("total_apprenants")));
-        rapport.append(String.format("- Formateurs: %d\n", globales.get("total_formateurs")));
-        rapport.append(String.format("- Taux de remplissage moyen: %.1f%%\n\n", globales.get("taux_remplissage_moyen")));
-        
-        // Détails par formation
-        rapport.append("DÉTAILS PAR FORMATION:\n");
-        getStatistiquesParFormation().forEach(stats -> {
-            Formation formation = (Formation) stats.get("formation");
-            rapport.append(String.format("- %s: %d sessions, %d inscrits, %.1f%% remplissage\n",
-                formation.getTitre(), stats.get("nombre_sessions"), 
-                stats.get("total_inscrits"), stats.get("taux_remplissage_moyen")));
-        });
-        
-        return rapport.toString();
+
+    public List<Session> prochaines(LocalDate aujourdhui, int nombre) {
+        return actives().stream().filter(s -> s.getDebut() != null && !s.getFin().isBefore(aujourdhui))
+                .sorted(Comparator.comparing(Session::getDebut)).limit(nombre).collect(Collectors.toList());
+    }
+
+    /** Inscrits par formation, de la plus demandée à la moins demandée. */
+    public Map<Formation, Integer> inscritsParFormation(int nombre) {
+        Map<Formation, Integer> totaux = new LinkedHashMap<>();
+        for (Session s : sessionRepo.trouverToutes()) {
+            if (s.getEtat() != Etat.ANNULEE && !s.getInscrits().isEmpty()) {
+                totaux.merge(s.getFormation(), s.getInscrits().size(), Integer::sum);
+            }
+        }
+        Map<Formation, Integer> classement = new LinkedHashMap<>();
+        totaux.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(nombre).forEach(e -> classement.put(e.getKey(), e.getValue()));
+        return classement;
+    }
+
+    public List<Alerte> alertes(LocalDate aujourdhui) {
+        List<Alerte> alertes = new ArrayList<>();
+        for (Session s : actives()) {
+            boolean proche = s.getDebut() != null && s.getEtat() != Etat.EN_COURS && s.getDebut().isBefore(aujourdhui.plusDays(15));
+            if (s.getEtat() != Etat.EN_COURS && s.getDebut() != null && s.getDebut().isBefore(aujourdhui)) {
+                alertes.add(new Alerte(s, "date de début passée"));
+            } else if (s.getEtat() == Etat.EN_COURS && s.getFin() != null && s.getFin().isBefore(aujourdhui)) {
+                alertes.add(new Alerte(s, "à terminer"));
+            } else if (proche && s.getFormateur() == null) {
+                alertes.add(new Alerte(s, "sans formateur"));
+            } else if (proche && s.getInscrits().isEmpty()) {
+                alertes.add(new Alerte(s, "aucun inscrit"));
+            } else if (s.getListeAttente().size() >= 3) {
+                alertes.add(new Alerte(s, s.getListeAttente().size() + " en attente"));
+            }
+        }
+        return alertes;
     }
 }

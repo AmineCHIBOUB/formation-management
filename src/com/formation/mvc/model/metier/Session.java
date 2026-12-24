@@ -1,6 +1,7 @@
 package com.formation.mvc.model.metier;
 
 import com.formation.mvc.model.patterns.Observable;
+import java.time.LocalDate;
 import java.io.Serializable;
 import java.util.*;
 
@@ -26,6 +27,10 @@ public class Session extends Observable implements Serializable {
     private Etat etat;
     private List<Apprenant> inscrits;
     private List<Apprenant> listeAttente;
+    // vides pour une session pas encore datée
+    private LocalDate debut;
+    private LocalDate fin;
+    private Formateur formateur;
 
     public Session(String codeSession, Formation formation, int placesMax) {
         this.codeSession = codeSession;
@@ -44,7 +49,29 @@ public class Session extends Observable implements Serializable {
     public List<Apprenant> getInscrits() { return new ArrayList<>(inscrits); }
     public List<Apprenant> getListeAttente() { return new ArrayList<>(listeAttente); }
 
+    public LocalDate getDebut() { return debut; }
+    public LocalDate getFin() { return fin; }
+    public Formateur getFormateur() { return formateur; }
+
+    public void setFormateur(Formateur formateur) { this.formateur = formateur; }
+
+    public void setDates(LocalDate debut, LocalDate fin) {
+        if ((debut == null) != (fin == null) || (debut != null && fin.isBefore(debut))) {
+            throw new IllegalArgumentException("La fin doit suivre le début.");
+        }
+        this.debut = debut;
+        this.fin = fin;
+    }
+
+    /** Vrai si les deux sessions ont au moins un jour en commun. */
+    public boolean chevauche(Session autre) {
+        return debut != null && autre.debut != null && !debut.isAfter(autre.fin) && !autre.debut.isAfter(fin);
+    }
+
     public void setPlacesMax(int placesMax) {
+        if (placesMax < Math.max(1, inscrits.size())) {
+            throw new IllegalArgumentException("Il faut au moins une place par inscrit.");
+        }
         this.placesMax = placesMax;
         mettreAJourRemplissage();
     }
@@ -83,6 +110,9 @@ public class Session extends Observable implements Serializable {
      * Si une place se libère, le premier de la liste d'attente est inscrit.
      */
     public boolean desinscrire(Apprenant apprenant) {
+        if (etat == Etat.TERMINEE || etat == Etat.ANNULEE) {
+            return false; // l'historique d'une session close ne change plus
+        }
         if (listeAttente.remove(apprenant)) {
             notifyObservers(String.format("Session %s : %s retiré de la liste d'attente",
                     codeSession, apprenant.getNom()));
@@ -143,6 +173,11 @@ public class Session extends Observable implements Serializable {
         Etat ancien = etat;
         etat = nouvelEtat;
         notifyObservers(String.format("Session %s : %s -> %s", codeSession, ancien, nouvelEtat));
+        if (nouvelEtat == Etat.OUVERTE) {
+            // rouverte : la liste d'attente prend les places libres, ou la session redevient pleine
+            promouvoirListeAttente();
+            mettreAJourRemplissage();
+        }
         return true;
     }
 

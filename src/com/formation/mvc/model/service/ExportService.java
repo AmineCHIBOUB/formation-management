@@ -1,174 +1,121 @@
 package com.formation.mvc.model.service;
 
-import com.formation.mvc.model.metier.*;
-import com.formation.mvc.model.repository.*;
-import com.formation.mvc.model.patterns.Manager;
-import java.io.*;
-import java.nio.file.*;
-import java.time.*;
-import java.time.format.*;
-import java.util.*;
+import com.formation.mvc.model.metier.Apprenant;
+import com.formation.mvc.model.metier.Session;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
+/** Export CSV des inscriptions et attestations PDF. */
 public class ExportService {
-    private FormationRepository formationRepo;
-    private SessionRepository sessionRepo;
-    private Manager manager;
-    private StatistiquesService statsService;
-    
-    public ExportService() {
-        this.formationRepo = FormationRepository.getInstance();
-        this.sessionRepo = SessionRepository.getInstance();
-        this.manager = Manager.getInstance();
-        this.statsService = new StatistiquesService();
-    }
-    
-    // EXPORT FORMATIONS
-    public boolean exporterFormations(String cheminFichier) {
-        try {
-            StringBuilder contenu = new StringBuilder();
-            contenu.append("CATALOGUE DES FORMATIONS\n");
-            contenu.append("========================\n\n");
-            
-            formationRepo.trouverToutes().forEach(formation -> {
-                contenu.append(String.format("FORMATION: %s\n", formation.getTitre().toUpperCase()));
-                contenu.append(String.format("Code: %s\n", formation.getCode()));
-                contenu.append(String.format("Durée: %d heures\n", formation.getDureeHeures()));
-                contenu.append(String.format("Options: %s\n", String.join(", ", formation.getOptions())));
-                
-                List<Session> sessions = sessionRepo.trouverParFormation(formation);
-                contenu.append(String.format("Sessions associées: %d\n", sessions.size()));
-                
-                sessions.forEach(session -> {
-                    contenu.append(String.format("  - %s: %s, %d/%d places (%.1f%%)\n",
-                        session.getCodeSession(), session.getEtat().getNom(),
-                        session.getInscrits().size(), session.getPlacesMax(),
-                        session.getTauxRemplissage()));
-                });
-                
-                contenu.append("\n");
-            });
-            
-            Files.write(Paths.get(cheminFichier), contenu.toString().getBytes());
-            return true;
-            
-        } catch (Exception e) {
-            System.err.println("Erreur lors de l'export des formations: " + e.getMessage());
-            return false;
+    private static final DateTimeFormatter JOUR = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRENCH);
+    private static final Charset ENCODAGE_PDF = Charset.forName("windows-1252");
+
+    public void exporterInscriptions(List<Session> sessions, Path fichier) throws IOException {
+        List<String> lignes = new ArrayList<>();
+        // la marque UTF-8 permet à Excel de reconnaître les accents
+        lignes.add("\uFEFFSession;Formation;État;Début;Fin;Formateur;Apprenant;Entreprise;Inscription");
+        for (Session s : sessions) {
+            String debut = String.join(";", csv(s.getCodeSession()), csv(s.getFormation().getTitre()), s.getEtat().getNom(),
+                    s.getDebut() == null ? "" : s.getDebut().toString(), s.getFin() == null ? "" : s.getFin().toString(),
+                    s.getFormateur() == null ? "" : csv(s.getFormateur().getNom()));
+            s.getInscrits().forEach(a -> lignes.add(String.join(";", debut, csv(a.getNom()), csv(a.getEntreprise()), "Inscrit")));
+            s.getListeAttente().forEach(a -> lignes.add(String.join(";", debut, csv(a.getNom()), csv(a.getEntreprise()), "En attente")));
         }
+        Files.write(fichier, (String.join("\r\n", lignes) + "\r\n").getBytes(StandardCharsets.UTF_8));
     }
-    
-    // EXPORT SESSIONS
-    public boolean exporterSessions(String cheminFichier) {
-        try {
-            StringBuilder contenu = new StringBuilder();
-            contenu.append("LISTE DES SESSIONS\n");
-            contenu.append("==================\n\n");
-            
-            sessionRepo.trouverToutes().forEach(session -> {
-                contenu.append(String.format("SESSION: %s\n", session.getCodeSession()));
-                contenu.append(String.format("Formation: %s\n", session.getFormation().getTitre()));
-                contenu.append(String.format("État: %s\n", session.getEtat().getNom()));
-                contenu.append(String.format("Places: %d/%d (%.1f%%)\n", 
-                    session.getInscrits().size(), session.getPlacesMax(),
-                    session.getTauxRemplissage()));
-                
-                contenu.append("Apprenants inscrits:\n");
-                if (session.getInscrits().isEmpty()) {
-                    contenu.append("  Aucun apprenant inscrit\n");
-                } else {
-                    session.getInscrits().forEach(apprenant -> {
-                        contenu.append(String.format("  - %s (%s)\n", 
-                            apprenant.getNom(), apprenant.getEntreprise()));
-                    });
-                }
-                contenu.append("\n");
-            });
-            
-            Files.write(Paths.get(cheminFichier), contenu.toString().getBytes());
-            return true;
-            
-        } catch (Exception e) {
-            System.err.println("Erreur lors de l'export des sessions: " + e.getMessage());
-            return false;
+
+    // une cellule qui commence comme une formule serait exécutée par Excel
+    private static String csv(String valeur) {
+        return '"' + (valeur.matches("(?s)[=+\\-@].*") ? "'" : "") + valeur.replace("\"", "\"\"") + '"';
+    }
+
+    /** Attestation d'une page, au format PDF, écrite sans bibliothèque. */
+    public void genererAttestation(Apprenant apprenant, Session session, Path fichier) throws IOException {
+        StringBuilder page = new StringBuilder();
+        page.append("0.184 0.294 0.812 rg 0 0 14 842 re f\n0.09 0.12 0.23 rg\n");
+        texte(page, 2, 30, 70, 720, "Attestation de formation");
+        texte(page, 1, 13, 70, 660, "Nous attestons que");
+        texte(page, 2, 21, 70, 626, apprenant.getNom());
+        texte(page, 1, 13, 70, 602, apprenant.getEntreprise());
+        texte(page, 1, 13, 70, 550, "a suivi la formation");
+        double y = 520;
+        for (String ligne : couper(session.getFormation().getTitre(), 42)) {
+            texte(page, 2, 17, 70, y, ligne);
+            y -= 23;
         }
-    }
-    
-    // EXPORT STATISTIQUES
-    public boolean exporterStatistiques(String cheminFichier) {
-        try {
-            String rapport = statsService.genererRapportDetaille();
-            
-            // Ajouter l'en-tête avec la date
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
-            String entete = String.format("Rapport généré le: %s\n\n", 
-                LocalDateTime.now().format(formatter));
-            
-            Files.write(Paths.get(cheminFichier), (entete + rapport).getBytes());
-            return true;
-            
-        } catch (Exception e) {
-            System.err.println("Erreur lors de l'export des statistiques: " + e.getMessage());
-            return false;
+        List<String> details = new ArrayList<>();
+        details.add("Durée : " + session.getFormation().getDureeHeures() + " heures");
+        if (session.getDebut() != null) {
+            details.add("Du " + session.getDebut().format(JOUR) + " au " + session.getFin().format(JOUR));
         }
+        if (session.getFormateur() != null) {
+            details.add("Formateur : " + session.getFormateur().getNom());
+        }
+        details.add("Session : " + session.getCodeSession());
+        y -= 12;
+        for (String detail : details) {
+            texte(page, 1, 13, 70, y, detail);
+            y -= 21;
+        }
+        texte(page, 1, 13, 70, 220, "Fait le " + LocalDate.now().format(JOUR));
+        texte(page, 1, 13, 70, 180, "Signature du responsable");
+        page.append("0.7 0.74 0.82 RG 70 110 m 290 110 l S\n");
+        Files.write(fichier, pdf(page.toString()));
     }
-    
-    // EXPORT COMPLET
-    public boolean exporterComplet(String dossier) {
-        try {
-            // Créer le dossier s'il n'existe pas
-            Path dossierPath = Paths.get(dossier);
-            if (!Files.exists(dossierPath)) {
-                Files.createDirectories(dossierPath);
+
+    private static void texte(StringBuilder page, int police, double taille, double x, double y, String texte) {
+        String sur = texte.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)").replaceAll("\\p{Cntrl}", " ");
+        page.append(String.format(Locale.ROOT, "BT /F%d %.1f Tf %.1f %.1f Td (%s) Tj ET%n", police, taille, x, y, sur));
+    }
+
+    private static List<String> couper(String texte, int largeur) {
+        List<String> lignes = new ArrayList<>();
+        StringBuilder ligne = new StringBuilder();
+        for (String mot : texte.split(" ")) {
+            if (ligne.length() > 0 && ligne.length() + mot.length() >= largeur) {
+                lignes.add(ligne.toString());
+                ligne.setLength(0);
             }
-            
-            // Générer un timestamp pour les fichiers
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
-            String timestamp = LocalDateTime.now().format(formatter);
-            
-            // Exporter tous les fichiers
-            boolean success = true;
-            success &= exporterFormations(dossier + "/formations_" + timestamp + ".txt");
-            success &= exporterSessions(dossier + "/sessions_" + timestamp + ".txt");
-            success &= exporterStatistiques(dossier + "/statistiques_" + timestamp + ".txt");
-            
-            return success;
-            
-        } catch (Exception e) {
-            System.err.println("Erreur lors de l'export complet: " + e.getMessage());
-            return false;
+            ligne.append(ligne.length() > 0 ? " " : "").append(mot);
         }
+        lignes.add(ligne.toString());
+        return lignes.subList(0, Math.min(3, lignes.size()));
     }
-    
-    // GÉNÉRER ATTESTATION POUR APPRENANT
-    public boolean genererAttestation(Apprenant apprenant, Session session, String cheminFichier) {
-        try {
-            StringBuilder attestation = new StringBuilder();
-            attestation.append("ATTESTATION DE PARTICIPATION\n");
-            attestation.append("=============================\n\n");
-            
-            attestation.append("Je soussigné, responsable du centre de formation,\n");
-            attestation.append("atteste que :\n\n");
-            
-            attestation.append(String.format("Monsieur/Madame: %s\n", apprenant.getNom()));
-            attestation.append(String.format("Entreprise: %s\n\n", apprenant.getEntreprise()));
-            
-            attestation.append("a participé à la formation :\n");
-            attestation.append(String.format("« %s »\n", session.getFormation().getTitre()));
-            attestation.append(String.format("Session: %s\n", session.getCodeSession()));
-            attestation.append(String.format("Durée: %d heures\n\n", session.getFormation().getDureeHeures()));
-            
-            attestation.append(String.format("Fait le: %s\n", 
-                LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))));
-            attestation.append("Signature:\n\n");
-            attestation.append("_________________________\n");
-            attestation.append("Responsable Formation\n");
-            
-            Files.write(Paths.get(cheminFichier), attestation.toString().getBytes());
-            return true;
-            
-        } catch (Exception e) {
-            System.err.println("Erreur lors de la génération de l'attestation: " + e.getMessage());
-            return false;
+
+    private static byte[] pdf(String page) throws IOException {
+        byte[] contenu = page.getBytes(ENCODAGE_PDF);
+        String[] objets = {"<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 5 0 R/F2 6 0 R>>>>/Contents 4 0 R>>", null,
+            "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>", "<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>"};
+        ByteArrayOutputStream sortie = new ByteArrayOutputStream();
+        sortie.write("%PDF-1.4\n".getBytes(ENCODAGE_PDF));
+        List<Integer> positions = new ArrayList<>();
+        for (int i = 0; i < objets.length; i++) {
+            positions.add(sortie.size());
+            sortie.write(((i + 1) + " 0 obj\n").getBytes(ENCODAGE_PDF));
+            if (objets[i] == null) {
+                sortie.write(("<</Length " + contenu.length + ">>stream\n").getBytes(ENCODAGE_PDF));
+                sortie.write(contenu);
+                sortie.write("\nendstream".getBytes(ENCODAGE_PDF));
+            } else {
+                sortie.write(objets[i].getBytes(ENCODAGE_PDF));
+            }
+            sortie.write("\nendobj\n".getBytes(ENCODAGE_PDF));
         }
+        int table = sortie.size();
+        StringBuilder fin = new StringBuilder("xref\n0 7\n0000000000 65535 f \n");
+        positions.forEach(p -> fin.append(String.format("%010d 00000 n \n", p)));
+        fin.append("trailer<</Size 7/Root 1 0 R>>\nstartxref\n").append(table).append("\n%%EOF\n");
+        sortie.write(fin.toString().getBytes(ENCODAGE_PDF));
+        return sortie.toByteArray();
     }
 }
