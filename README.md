@@ -20,7 +20,7 @@ Logiciel de bureau pour un **organisme de formation** : catalogue, sessions, ins
 
 ## Essayer
 
-**Windows, sans rien installer** : dans l'onglet [Actions](https://github.com/AmineCHIBOUB/formation-management/actions), ouvrir la dernière exécution réussie, télécharger `Cursus-Windows` (compte GitHub nécessaire), décompresser et lancer `Cursus.exe`.
+**Windows, sans rien installer** : [télécharger Cursus](https://github.com/AmineCHIBOUB/formation-management/releases/latest/download/Cursus-Windows.zip), décompresser le dossier, puis ouvrir `Cursus-demo.exe` pour essayer avec un organisme fictif, ou `Cursus.exe` pour partir de zéro. Java est inclus. Le logiciel n'est pas signé : Windows peut afficher un avertissement au premier lancement.
 
 **Depuis le code** : installer un JDK 21 avec JavaFX (le plus simple est [Azul Zulu](https://www.azul.com/downloads/?package=jdk-fx), paquet « JDK FX »), puis :
 

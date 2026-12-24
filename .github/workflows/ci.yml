@@ -26,6 +26,8 @@ jobs:
   windows:
     needs: tests
     runs-on: windows-latest
+    permissions:
+      contents: write
     defaults:
       run:
         shell: bash
@@ -42,8 +44,43 @@ jobs:
           javac -encoding UTF-8 -d bin --add-modules javafx.controls $(find src -name '*.java')
           cp -R src/com/formation/mvc/view/ressources bin/com/formation/mvc/view/
           jar --create --file jar/cursus.jar --main-class com.formation.mvc.view.MainGUI -C bin .
-          jpackage --type app-image --name Cursus --app-version 2.0 --vendor "Amine CHIBOUB" --input jar --main-jar cursus.jar --add-modules javafx.controls --dest sortie
+          printf 'arguments=--demo\n' > demo.properties
+          jpackage --type app-image --add-launcher Cursus-demo=demo.properties --name Cursus --app-version 2.0 --vendor "Amine CHIBOUB" --input jar --main-jar cursus.jar --add-modules javafx.controls --dest sortie
+      - name: Le logiciel s'ouvre vraiment
+        shell: pwsh
+        run: |
+          foreach ($nom in 'Cursus-demo', 'Cursus') {
+            Start-Process "sortie/Cursus/$nom.exe"
+            $titre = ''
+            foreach ($i in 1..40) {
+              Start-Sleep 1
+              $titre = (Get-Process $nom -ErrorAction SilentlyContinue | Where-Object MainWindowTitle | Select-Object -First 1).MainWindowTitle
+              if ($titre) { break }
+            }
+            if (-not $titre) { throw "$nom.exe n'a pas ouvert de fenêtre" }
+            Write-Host "$nom : $titre"
+            Start-Sleep 4
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $e = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $image = New-Object Drawing.Bitmap $e.Width, $e.Height
+            [Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $image.Size)
+            $image.Save("$pwd/$nom.png")
+            Get-Process $nom | Stop-Process -Force
+          }
+          Compress-Archive sortie/Cursus Cursus-Windows.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-windows
+          path: "*.png"
       - uses: actions/upload-artifact@v4
         with:
           name: Cursus-Windows
           path: sortie/
+      - name: Publier le téléchargement
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v2.0 >/dev/null 2>&1 || gh release create v2.0 --target "$GITHUB_SHA" --title "Cursus 2.0 pour Windows" --notes "Décompresser le dossier, puis ouvrir **Cursus-demo.exe** pour essayer avec un organisme fictif, ou **Cursus.exe** pour partir de zéro. Java est inclus. Le logiciel n'est pas signé : Windows peut afficher un avertissement au premier lancement."
+          gh release upload v2.0 Cursus-Windows.zip --clobber
