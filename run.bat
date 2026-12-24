@@ -1,28 +1,21 @@
 @echo off
-REM Lance l'application JavaFX.
-REM Prerequis : JDK 21 et le SDK JavaFX 21 (https://gluonhq.com/products/javafx/)
-REM Definir JAVAFX_HOME vers le dossier du SDK, par exemple :
-REM   set JAVAFX_HOME=C:\javafx-sdk-21
+REM Compile et lance l'application. Ajouter --demo pour l'ouvrir avec des donnees fictives, sans rien enregistrer.
+REM Prerequis : un JDK 21 avec JavaFX. Le plus simple est Azul Zulu, choisir "JDK FX".
 
-if "%JAVAFX_HOME%"=="" (
-    echo Erreur : la variable JAVAFX_HOME n'est pas definie.
-    echo Exemple : set JAVAFX_HOME=C:\javafx-sdk-21
+REM JavaFX vient du JDK s'il l'inclut (Azul Zulu "JDK FX"), sinon du SDK indique par JAVAFX_HOME
+set FX=
+if not "%JAVAFX_HOME%"=="" set FX=--module-path "%JAVAFX_HOME%\lib"
+
+if exist bin rmdir /s /q bin
+mkdir bin
+dir /s /b src\*.java > sources.txt
+javac -encoding UTF-8 -d bin %FX% --add-modules javafx.controls @sources.txt
+set RESULTAT=%errorlevel%
+del sources.txt
+if not %RESULTAT% equ 0 (
+    echo Erreur de compilation. Le JDK contient-il JavaFX ? Voir README.md.
     pause
     exit /b 1
 )
-
-echo Compilation en cours...
-if not exist bin mkdir bin
-dir /s /b src\*.java > sources.txt
-javac -encoding UTF-8 -d bin --module-path "%JAVAFX_HOME%\lib" --add-modules javafx.controls @sources.txt
-set RESULTAT=%errorlevel%
-del sources.txt
-
-if %RESULTAT% equ 0 (
-    echo Lancement de l'application...
-    java --module-path "%JAVAFX_HOME%\lib" --add-modules javafx.controls -cp bin com.formation.mvc.view.MainGUI
-) else (
-    echo Erreur de compilation !
-)
-
-pause
+xcopy /s /i /q /y src\com\formation\mvc\view\ressources bin\com\formation\mvc\view\ressources > nul
+java %FX% --add-modules javafx.controls -cp bin com.formation.mvc.view.MainGUI %*

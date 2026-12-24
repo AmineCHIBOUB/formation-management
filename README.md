@@ -1,27 +1,41 @@
-# Formation Management
+# Cursus, gestion de formations
 
-Application de bureau Java pour gérer un **organisme de formation** : catalogue de formations, sessions, inscriptions des apprenants avec **liste d'attente**, formateurs, statistiques et attestations.
+Logiciel de bureau pour un **organisme de formation** : catalogue, sessions, inscriptions avec liste d'attente, formateurs et attestations. Écrit en Java et JavaFX, sans autre bibliothèque, pour mettre en pratique l'architecture **MVC** et les **design patterns** (Singleton, Factory, State, Observer).
 
-Projet réalisé pour mettre en pratique l'architecture **MVC** et les **design patterns** (Singleton, Factory, State, Observer).
+![Tableau de bord](captures/tableau.png)
 
-## Fonctionnalités
+| Sessions | Une session et sa liste d'attente |
+|---|---|
+| ![Sessions](captures/sessions.png) | ![Session](captures/session.png) |
 
-- **Formations** : catalogue (code, titre, durée, options), création rapide par type (Java, Web, Data) via une fabrique
-- **Sessions** : session programmée d'une formation avec un nombre de places, un taux de remplissage et un cycle de vie contrôlé
-- **Inscriptions** : inscription et désinscription des apprenants
-- **Liste d'attente** : quand une session est pleine, l'apprenant est mis en attente ; si une place se libère, le premier de la liste est **inscrit automatiquement**
-- **Journal d'activité** : historique des inscriptions, mises en attente et changements d'état, visible dans les notifications
-- **Tableau de bord** : indicateurs et graphiques (barres et camembert)
-- **Alertes** : sessions presque pleines ou sans inscrits
-- **Exports** et **attestations** de formation
-- **Sauvegarde** automatique à la fermeture et rechargement au démarrage
+## Ce que fait l'application
+
+- **Tableau de bord** : sessions à venir, taux de remplissage, et ce qui demande une action (session proche sans formateur, sans inscrit, date dépassée, liste d'attente longue)
+- **Sessions** : dates, places, formateur, filtre par état et recherche ; l'interface ne propose que les changements d'état autorisés
+- **Liste d'attente** : quand une place se libère, la première personne est inscrite automatiquement
+- **Conflits de dates** : un apprenant ou un formateur ne peut pas être sur deux sessions en même temps
+- **Attestations PDF** pour les inscrits d'une session terminée, et **export CSV** des inscriptions pour Excel
+- **Historique** des inscriptions et des changements d'état
+- **Thème clair ou sombre**
+
+## Essayer
+
+**Windows, sans rien installer** : dans l'onglet [Actions](https://github.com/AmineCHIBOUB/formation-management/actions), ouvrir la dernière exécution réussie, télécharger `Cursus-Windows` (compte GitHub nécessaire), décompresser et lancer `Cursus.exe`.
+
+**Depuis le code** : installer un JDK 21 avec JavaFX (le plus simple est [Azul Zulu](https://www.azul.com/downloads/?package=jdk-fx), paquet « JDK FX »), puis :
+
+```bat
+run.bat --demo
+```
+
+ou `sh run.sh --demo` sous Linux et macOS. `--demo` ouvre un organisme fictif et n'enregistre rien ; sans cette option, l'application démarre avec vos données. Avec un JDK sans JavaFX, indiquer le SDK JavaFX dans la variable `JAVAFX_HOME`.
 
 ## Design patterns
 
 | Pattern | Où | Rôle |
 |---|---|---|
-| **Singleton** | `Manager`, repositories, `JournalActivite` | Une seule source de données partagée par toute l'application |
-| **Factory** | `FactoryFormation` | Crée une formation pré-remplie selon son type (Java, Web, Data) |
+| **Singleton** | `Manager`, `FormationRepository`, `SessionRepository`, `JournalActivite` | Une seule source de données partagée par toute l'application |
+| **Factory** | `FactoryFormation` | Crée une formation pré-remplie selon son type (Java, Web, Data, Autre) |
 | **State** | `Etat` implémente `EtatSession` | Chaque état décide si l'on peut s'inscrire et vers quels états passer |
 | **Observer** | `Session` est `Observable`, `JournalActivite` est `Observer` | Chaque événement d'une session est notifié et historisé |
 
@@ -83,6 +97,9 @@ classDiagram
     class Session {
         -codeSession
         -placesMax
+        -debut
+        -fin
+        +chevauche(Session) bool
         +inscrire(Apprenant) bool
         +inscrireOuMettreEnAttente(Apprenant) ResultatInscription
         +desinscrire(Apprenant) bool
@@ -106,6 +123,7 @@ classDiagram
     EtatSession <|.. Etat
     Observable --> Observer : notifie
     Session --> Formation
+    Session --> "0..1" Formateur
     Session --> Etat : état courant
     Session --> "*" Apprenant : inscrits
     Session --> "*" Apprenant : liste d'attente
@@ -119,40 +137,27 @@ src/com/formation/mvc/
     metier/      Formation, Session, Apprenant, Formateur, Etat
     patterns/    Manager (Singleton), FactoryFormation, Observable, Observer, EtatSession
     repository/  FormationRepository, SessionRepository
-    service/     statistiques, exports, notifications, journal, persistance
-  controller/    contrôleurs MVC
-  view/          MainGUI (interface JavaFX) et vues console
-test/            tests unitaires JUnit 5
+    service/     statistiques, exports CSV et PDF, journal, sauvegarde, données d'exemple
+  controller/    vérifient les saisies et appliquent les règles ; une demande refusée lève RegleException
+  view/          un fichier par écran, plus Ui et Formulaire pour les composants communs
+test/            tests JUnit 5 du modèle et des contrôleurs
 ```
 
-**Persistance** : toutes les données sont sérialisées dans un seul fichier, `data/donnees.dat`, pour conserver les liens entre objets (un apprenant inscrit à une session reste le même objet après rechargement).
+**Sauvegarde** : chaque changement est enregistré aussitôt dans `Cursus/donnees.dat`, dans le dossier de l'utilisateur (ou dans `data/donnees.dat` si un ancien fichier s'y trouve). L'écriture passe par un fichier temporaire, un fichier illisible est mis de côté sans être écrasé, et seules les classes de l'application peuvent être relues.
+
+**Limite** : un seul poste à la fois, sans compte utilisateur. Le fichier de données n'est pas chiffré.
 
 ## Tests
-
-Les règles métier sont couvertes par des tests **JUnit 5** (`test/.../SessionTest.java`) :
-- inscriptions, doublons et passage automatique en « Pleine » ;
-- liste d'attente et promotion automatique après une désinscription ou un ajout de places ;
-- transitions d'état autorisées et interdites (pattern State) ;
-- notifications envoyées aux observateurs (pattern Observer).
 
 ```bat
 run-tests.bat
 ```
 
-Le lanceur JUnit est téléchargé automatiquement dans `lib\` au premier lancement.
+23 tests : inscriptions et liste d'attente, états autorisés, conflits de dates, saisies refusées, indicateurs, sauvegarde et fichier abîmé, CSV et PDF. GitHub Actions les relance à chaque envoi.
 
-## Installation
+## Crédits
 
-Prérequis : **JDK 21** et le **SDK JavaFX 21** ([téléchargement](https://gluonhq.com/products/javafx/)).
-
-```bat
-set JAVAFX_HOME=C:\chemin\vers\javafx-sdk-21
-run.bat
-```
-
-## Stack technique
-
-Java 21 · JavaFX · JUnit 5 · sérialisation Java
+Police [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk) (licence OFL), icônes [Lucide](https://lucide.dev) (licence ISC). Les personnes et entreprises d'exemple sont fictives.
 
 ## Auteur
 

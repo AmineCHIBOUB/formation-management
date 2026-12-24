@@ -6,7 +6,7 @@ bin-test/
 # Dépendances téléchargées par run-tests.bat
 lib/
 
-# Données de l'application (créées à l'exécution)
+# Données de l'application (ancien emplacement)
 data/
 
 # Système et éditeurs

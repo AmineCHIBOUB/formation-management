@@ -13,7 +13,7 @@ import java.util.List;
  */
 public class JournalActivite implements Observer {
     private static final int TAILLE_MAX = 200;
-    private static final DateTimeFormatter FORMAT = DateTimeFormatter.ofPattern("dd/MM HH:mm");
+    private static final DateTimeFormatter FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static JournalActivite instance;
 
     private final List<String> evenements = new ArrayList<>();
@@ -41,6 +41,12 @@ public class JournalActivite implements Observer {
         List<String> copie = new ArrayList<>(evenements);
         Collections.reverse(copie);
         return copie.subList(0, Math.min(nombre, copie.size()));
+    }
+
+    /** Remplace l'historique, au chargement des données. */
+    public void restaurer(List<String> anciens) {
+        evenements.clear();
+        evenements.addAll(anciens);
     }
 
     public int getNombreEvenements() {

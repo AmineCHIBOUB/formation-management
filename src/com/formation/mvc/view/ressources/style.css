@@ -1,0 +1,57 @@
+/* Encre bleue et cobalt pour agir. Les couleurs changent avec la classe clair ou sombre de la racine. */
+.clair { -fond: #F4F6FB; -surface: #FFFFFF; -creux: #E9EDF6; -encre: #171F38; -doux: #5C6785; -trait: #DDE3EF; -bord: #8A95B2; -accent: #2F4BCF; -sur-accent: #FFFFFF; -accent-doux: #E5EAFC;
+  -vert: #13694A; -vert-fond: #DDF3E8; -ambre: #7C5100; -ambre-fond: #FFEFCC; -rouge: #B3261E; -rouge-fond: #FCE4E1; -bleu: #2741B8; -bleu-fond: #E1E8FD; -ombre: rgba(23, 31, 56, 0.20) }
+.sombre { -fond: #0F1424; -surface: #182036; -creux: #232D49; -encre: #EEF1FA; -doux: #A5AFCB; -trait: #2A3555; -bord: #6C7899; -accent: #8DA2FF; -sur-accent: #0F1838; -accent-doux: #25315C;
+  -vert: #82DDB4; -vert-fond: #173B2E; -ambre: #FFD27A; -ambre-fond: #43340F; -rouge: #FFA39B; -rouge-fond: #4A2422; -bleu: #A9BAFF; -bleu-fond: #263565; -ombre: rgba(0, 0, 0, 0.55) }
+
+.racine { -fx-font-family: "Schibsted Normal"; -fx-font-size: 14.5px; -fx-background-color: -fond; -fx-base: -surface; -fx-accent: -accent; -fx-focus-color: -accent; -fx-faint-focus-color: transparent; -fx-text-background-color: -encre; -fx-control-inner-background: -surface }
+.label { -fx-text-fill: -encre }
+.doux { -fx-text-fill: -doux } .petit { -fx-font-size: 13px } .demi { -fx-font-family: "Schibsted Demi" } .fort { -fx-font-family: "Schibsted Demi" }
+.titre { -fx-font-family: "Schibsted Gras"; -fx-font-size: 29px } .sous-titre { -fx-font-family: "Schibsted Demi"; -fx-font-size: 17px } .titre-carte { -fx-font-family: "Schibsted Demi"; -fx-font-size: 18px } .titre-panneau { -fx-font-family: "Schibsted Gras"; -fx-font-size: 21px }
+.icone { -fx-fill: transparent; -fx-stroke: -doux; -fx-stroke-width: 2; -fx-stroke-line-cap: round; -fx-stroke-line-join: round }
+.scroll-pane, .scroll-pane > .viewport { -fx-background-color: -fond; -fx-background-insets: 0; -fx-padding: 0 }
+.page { -fx-padding: 32 36 48 36; -fx-background-color: -fond }
+
+.laterale { -fx-background-color: -surface; -fx-border-color: transparent -trait transparent transparent; -fx-padding: 22 14 16 14 }
+.ligne-marque { -fx-padding: 0 0 0 8 } .marque { -fx-font-family: "Schibsted Gras"; -fx-font-size: 20px } .logo { -fx-background-color: -accent; -fx-background-radius: 10 10 10 3 } .logo-point { -fx-fill: -sur-accent }
+
+.button { -fx-font-family: "Schibsted Demi"; -fx-font-size: 14px; -fx-background-color: -surface; -fx-text-fill: -encre; -fx-border-color: -trait; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 10 17 10 17; -fx-cursor: hand; -fx-graphic-text-gap: 9 }
+.button:hover { -fx-border-color: -bord } .button:focused { -fx-border-color: -accent }
+.principal { -fx-background-color: -accent; -fx-border-color: -accent; -fx-text-fill: -sur-accent } .principal .icone { -fx-stroke: -sur-accent } .principal:hover { -fx-opacity: 0.9 } .principal:focused { -fx-border-color: -encre }
+.danger { -fx-background-color: -rouge; -fx-border-color: -rouge; -fx-text-fill: -surface } .danger-leger { -fx-text-fill: -rouge }
+.discret { -fx-background-color: transparent; -fx-border-color: transparent; -fx-text-fill: -doux; -fx-padding: 9 } .discret:hover { -fx-background-color: -creux; -fx-border-color: transparent; -fx-text-fill: -encre } .discret:focused { -fx-border-color: -accent }
+.lien-menu { -fx-alignment: center-left; -fx-graphic-text-gap: 13; -fx-background-color: transparent; -fx-border-color: transparent; -fx-text-fill: -doux; -fx-padding: 11 13 11 13 }
+.lien-menu:hover { -fx-background-color: -creux; -fx-text-fill: -encre } .lien-menu.actif { -fx-background-color: -accent; -fx-text-fill: -sur-accent } .lien-menu.actif .icone { -fx-stroke: -sur-accent }
+.retour { -fx-padding: 6 12 6 4 }
+
+.bloc { -fx-background-color: -surface; -fx-background-radius: 16; -fx-border-color: -trait; -fx-border-radius: 16; -fx-padding: 22 }
+.carte { -fx-cursor: hand } .carte:hover, .carte:focused { -fx-border-color: -accent }
+.chiffres { -fx-background-color: -surface; -fx-background-radius: 16; -fx-border-color: -trait; -fx-border-radius: 16 } .chiffre { -fx-padding: 19 22 19 22; -fx-border-color: transparent -trait transparent transparent } .chiffre.dernier { -fx-border-color: transparent } .valeur { -fx-font-family: "Schibsted Gras"; -fx-font-size: 33px }
+.rangee { -fx-padding: 9 12 9 12; -fx-background-radius: 11; -fx-cursor: hand } .rangee:hover, .rangee:focused { -fx-background-color: -creux }
+.rangee-simple { -fx-padding: 0 0 14 0; -fx-border-color: transparent transparent -trait transparent }
+.rangee-simple.dernier { -fx-border-color: transparent; -fx-padding: 0 }
+.date { -fx-alignment: center; -fx-background-color: -accent-doux; -fx-background-radius: 11; -fx-padding: 6 8 7 8 } .date .label { -fx-text-fill: -bleu } .jour { -fx-font-family: "Schibsted Gras"; -fx-font-size: 20px }
+.position { -fx-font-family: "Schibsted Gras"; -fx-text-fill: -doux; -fx-font-size: 16px }
+.pastille { -fx-font-family: "Schibsted Demi"; -fx-font-size: 12.5px; -fx-background-radius: 7; -fx-padding: 4 10 4 10 }
+.vert { -fx-background-color: -vert-fond; -fx-text-fill: -vert } .ambre { -fx-background-color: -ambre-fond; -fx-text-fill: -ambre } .rouge { -fx-background-color: -rouge-fond; -fx-text-fill: -rouge } .bleu { -fx-background-color: -bleu-fond; -fx-text-fill: -bleu } .gris { -fx-background-color: -creux; -fx-text-fill: -doux } .ambre-texte { -fx-text-fill: -ambre; -fx-font-family: "Schibsted Demi" }
+.jauge { -fx-background-color: -creux; -fx-background-radius: 4 } .jauge-pleine { -fx-background-color: -accent; -fx-background-radius: 4 }
+.avatar { -fx-background-radius: 18 } .avatar .label { -fx-font-family: "Schibsted Gras"; -fx-font-size: 12px; -fx-text-fill: #171F38 }
+.teinte0 { -fx-background-color: #C9D4FF } .teinte1 { -fx-background-color: #FFD9B8 } .teinte2 { -fx-background-color: #BFE8D3 } .teinte3 { -fx-background-color: #F9C8D3 } .teinte4 { -fx-background-color: #FBE59A }
+.vide { -fx-alignment: center; -fx-padding: 30 } .vide .label { -fx-text-alignment: center }
+
+.text-field, .text-area, .combo-box, .date-picker > .arrow-button { -fx-background-color: -surface; -fx-background-radius: 10; -fx-border-color: -bord; -fx-border-radius: 10; -fx-text-fill: -encre; -fx-prompt-text-fill: -doux }
+.text-field { -fx-padding: 11 13 11 13 } .text-area { -fx-padding: 4 } .text-area .content { -fx-background-color: -surface; -fx-background-radius: 10 } .text-area .scroll-pane { -fx-background-color: transparent } .combo-box { -fx-padding: 5 4 5 4 }
+.text-field:focused, .text-area:focused, .combo-box:focused { -fx-border-color: -accent; -fx-border-width: 2; -fx-border-insets: -1 }
+.combo-box .list-cell { -fx-text-fill: -encre; -fx-background-color: transparent } .combo-box .arrow, .date-picker .arrow-button .arrow { -fx-background-color: -doux }
+.combo-box-popup .list-view { -fx-background-color: -surface; -fx-border-color: -trait; -fx-background-radius: 10; -fx-border-radius: 10; -fx-padding: 5 } .combo-box-popup .list-cell { -fx-padding: 9 11 9 11; -fx-background-radius: 7 } .combo-box-popup .list-cell:filled:hover, .combo-box-popup .list-cell:filled:selected { -fx-background-color: -creux; -fx-text-fill: -encre }
+.date-picker > .text-field { -fx-background-radius: 10 0 0 10; -fx-border-radius: 10 0 0 10 } .date-picker > .arrow-button { -fx-background-radius: 0 10 10 0; -fx-border-radius: 0 10 10 0; -fx-border-width: 1 1 1 0; -fx-padding: 0 12 0 12 }
+.date-picker-popup { -fx-background-color: -surface; -fx-border-color: -trait } .date-picker-popup > .month-year-pane { -fx-background-color: -creux } .date-picker-popup .day-cell { -fx-background-color: -surface; -fx-text-fill: -encre } .date-picker-popup .day-cell:hover { -fx-background-color: -creux } .date-picker-popup .day-cell:selected { -fx-background-color: -accent; -fx-text-fill: -sur-accent } .date-picker-popup .day-name-cell { -fx-text-fill: -doux }
+.nom-champ { -fx-font-family: "Schibsted Demi" }
+.segments { -fx-background-color: -creux; -fx-background-radius: 12; -fx-padding: 3 } .toggle-button { -fx-font-family: "Schibsted Demi"; -fx-background-color: transparent; -fx-text-fill: -doux; -fx-background-radius: 9; -fx-padding: 8 15 8 15; -fx-cursor: hand } .toggle-button:selected { -fx-background-color: -surface; -fx-text-fill: -encre } .toggle-button:focused { -fx-text-fill: -accent }
+
+.voile { -fx-background-color: rgba(12, 17, 34, 0.55) }
+.panneau { -fx-background-color: -surface; -fx-background-radius: 18; -fx-padding: 24 26 26 26; -fx-effect: dropshadow(gaussian, -ombre, 40, 0, 0, 14) }
+.erreur { -fx-background-color: -rouge-fond; -fx-text-fill: -rouge; -fx-font-family: "Schibsted Demi"; -fx-background-radius: 10; -fx-padding: 11 14 11 14 }
+.messages { -fx-padding: 0 24 24 0 } .message { -fx-background-radius: 12; -fx-padding: 14 18 14 18; -fx-background-color: #171F38; -fx-effect: dropshadow(gaussian, -ombre, 26, 0, 0, 8) } .message .label { -fx-text-fill: white; -fx-font-family: "Schibsted Demi" } .reussite .icone { -fx-stroke: #82DDB4 } .message.probleme { -fx-background-color: #8E211A } .probleme .icone { -fx-stroke: white }
+.tooltip { -fx-background-color: #171F38; -fx-text-fill: white; -fx-background-radius: 7; -fx-padding: 7 11 7 11; -fx-font-family: "Schibsted Normal"; -fx-font-size: 13px }
+.scroll-bar { -fx-background-color: transparent } .scroll-bar .track { -fx-background-color: transparent } .scroll-bar .thumb { -fx-background-color: -trait; -fx-background-radius: 6; -fx-background-insets: 2 } .scroll-bar .increment-button, .scroll-bar .decrement-button { -fx-padding: 0 } .scroll-bar .increment-arrow, .scroll-bar .decrement-arrow { -fx-padding: 0; -fx-background-color: transparent } .scroll-bar:vertical { -fx-pref-width: 11 }
